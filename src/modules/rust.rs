@@ -5,7 +5,6 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use guess_host_triple::guess_host_triple;
-use process_control::{ChildExt, Control};
 use serde::Deserialize;
 
 use super::{Context, Module, ModuleConfig};
@@ -400,23 +399,20 @@ fn rust_command(
     let mut command = create_command(program)?;
     #[cfg(test)]
     command.envs(&context.env.env);
-    command
+    let start = std::time::Instant::now();
+    let child = command
         .args(args)
         .current_dir(&context.current_dir)
         .env("RUSTUP_TOOLCHAIN", toolchain)
         .env("RUSTUP_AUTO_INSTALL", "0")
-        .spawn()?
-        .controlled_with_output()
-        .time_limit(Duration::from_millis(context.root_config.command_timeout))
-        .terminate_for_timeout()
-        .wait()?
-        .map(process_control::Output::into_std_lossy)
-        .ok_or_else(|| {
-            std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "Rust version command timed out",
-            )
-        })
+        .spawn()?;
+    let limit = Duration::from_millis(context.root_config.command_timeout);
+    crate::utils::capture::wait(child, start, Some(limit))?.ok_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "Rust version command timed out",
+        )
+    })
 }
 
 #[derive(Debug, PartialEq, Eq)]

@@ -2,10 +2,8 @@ use std::env;
 use std::fmt::{self, Debug};
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::time::Duration;
-
-use process_control::{ChildExt, Control, Output};
 
 use super::{Context, Module, ModuleConfig};
 
@@ -190,6 +188,7 @@ fn shell_command(cmd: &str, config: &CustomConfig, context: &Context) -> Option<
         command.arg(cmd);
     }
 
+    let start = std::time::Instant::now();
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
@@ -204,15 +203,9 @@ fn shell_command(cmd: &str, config: &CustomConfig, context: &Context) -> Option<
         child.stdin.as_mut()?.write_all(cmd.as_bytes()).ok()?;
     }
 
-    let mut output = child.controlled_with_output();
-
-    if !config.ignore_timeout {
-        output = output
-            .time_limit(Duration::from_millis(context.root_config.command_timeout))
-            .terminate_for_timeout()
-    }
-
-    match output.wait().ok()? {
+    let limit = (!config.ignore_timeout)
+        .then(|| Duration::from_millis(context.root_config.command_timeout));
+    match crate::utils::capture::wait(child, start, limit).ok()? {
         None => {
             log::warn!("Executing custom command {cmd:?} timed out.");
             log::warn!(
