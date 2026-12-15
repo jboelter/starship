@@ -190,7 +190,10 @@ fn shell_command(cmd: &str, config: &CustomConfig, context: &Context) -> Option<
         command.arg(cmd);
     }
 
-    let mut child = match command.spawn() {
+    let (mut child, mut guard) = match crate::utils::process::spawn(
+        &mut command,
+        context.root_config.windows_job_objects,
+    ) {
         Ok(child) => child,
         Err(error) => {
             log::debug!(
@@ -199,7 +202,6 @@ fn shell_command(cmd: &str, config: &CustomConfig, context: &Context) -> Option<
             return None;
         }
     };
-    let mut guard = crate::utils::process::ChildProcessGuard::new(&child);
 
     if use_stdin {
         child.stdin.as_mut()?.write_all(cmd.as_bytes()).ok()?;

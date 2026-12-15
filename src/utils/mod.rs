@@ -755,19 +755,22 @@ fn internal_exec_cmd<T: AsRef<OsStr> + Debug, U: AsRef<OsStr> + Debug>(
 ) -> Option<CommandOutput> {
     let mut cmd = create_command(cmd).ok()?;
     cmd.args(args);
-    exec_timeout(&mut cmd, time_limit)
+    exec_timeout(&mut cmd, time_limit, false)
 }
 
-pub fn exec_timeout(cmd: &mut Command, time_limit: Duration) -> Option<CommandOutput> {
+pub fn exec_timeout(
+    cmd: &mut Command,
+    time_limit: Duration,
+    windows_job_objects: bool,
+) -> Option<CommandOutput> {
     let start = Instant::now();
-    let process = match cmd.spawn() {
+    let (process, mut guard) = match process::spawn(cmd, windows_job_objects) {
         Ok(process) => process,
         Err(error) => {
             log::info!("Unable to run {:?}, {:?}", cmd.get_program(), error);
             return None;
         }
     };
-    let mut guard = process::ChildProcessGuard::new(&process);
     let result = process
         .controlled_with_output()
         .time_limit(time_limit)

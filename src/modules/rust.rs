@@ -400,13 +400,13 @@ fn rust_command(
     let mut command = create_command(program)?;
     #[cfg(test)]
     command.envs(&context.env.env);
-    let child = command
+    command
         .args(args)
         .current_dir(&context.current_dir)
         .env("RUSTUP_TOOLCHAIN", toolchain)
-        .env("RUSTUP_AUTO_INSTALL", "0")
-        .spawn()?;
-    let mut guard = crate::utils::process::ChildProcessGuard::new(&child);
+        .env("RUSTUP_AUTO_INSTALL", "0");
+    let (child, mut guard) =
+        crate::utils::process::spawn(&mut command, context.root_config.windows_job_objects)?;
     let result = child
         .controlled_with_output()
         .time_limit(Duration::from_millis(context.root_config.command_timeout))

@@ -31,6 +31,10 @@
       "minimum": 0,
       "default": 500
     },
+    "windows_job_objects": {
+      "type": "boolean",
+      "default": false
+    },
     "add_newline": {
       "type": "boolean",
       "default": true

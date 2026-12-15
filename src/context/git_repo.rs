@@ -138,6 +138,7 @@ impl GitRepo {
         exec_timeout(
             &mut command,
             Duration::from_millis(context.root_config.command_timeout),
+            context.root_config.windows_job_objects,
         )
     }
 }

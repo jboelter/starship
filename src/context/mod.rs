@@ -473,6 +473,7 @@ impl<'a> Context<'a> {
         exec_timeout(
             &mut cmd,
             Duration::from_millis(self.root_config.command_timeout),
+            self.root_config.windows_job_objects,
         )
     }
 
